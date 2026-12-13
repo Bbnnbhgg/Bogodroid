@@ -1,0 +1,59 @@
+name: build-loader
+
+on:
+  push:
+    tags: ['*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    # No Unity install and no UNITY_* secrets are needed. The loader is plain
+    # C++/CMake: it dlopen()s the game's own libil2cpp/libunity at runtime, so
+    # nothing here links against the APK. The build is run inside the repo's own
+    # Dockerfile (ubuntu:20.04 arm64) on purpose — that image is what pins the
+    # binary to glibc 2.30 so it runs on ArkOS/R36S and similar handhelds. Do not
+    # "simplify" this to a native build on the runner: ubuntu-24.04 ships glibc
+    # 2.39 and the resulting loader fails to start on the devices it targets.
+    runs-on: ubuntu-24.04-arm
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # tomlplusplus is the one submodule (config parsing); the rest of the
+          # tree — libjnivm, javastubs, thunks — is vendored in-repo.
+          submodules: recursive
+
+      - name: Toolchain
+        run: docker --version && uname -m
+
+      # ./build.sh (no argument) = Release into build-arm64, via
+      # `docker build --platform linux/arm64` + cmake -DCMAKE_BUILD_TYPE=Release.
+      # The runner is already arm64, so no qemu is involved.
+      - name: Build
+        run: ./build.sh
+
+      - name: Check binary
+        run: |
+          set -eux
+          ls -l build-arm64/unityloader
+          file build-arm64/unityloader
+          # Prove the low-glibc property the port depends on.
+          readelf --version-info build-arm64/unityloader \
+            | grep -o 'GLIBC_2\.[0-9][0-9]*' | sort -Vu | tail -1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unityloader-${{ github.ref_name }}
+          path: build-arm64/unityloader
+          if-no-files-found: error
+
+      - name: Attach asset
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          # Keep the bare name `unityloader`: users drop it straight into
+          # /roms/ports/<game>/ and the launcher invokes ./unityloader.
+          files: build-arm64/unityloader
