@@ -61,10 +61,20 @@ jobs:
           readelf --version-info build-arm64/unityloader \
             | grep -o 'GLIBC_2\.[0-9][0-9]*' | sort -Vu | tail -1
 
+      # Rename on disk: the release step uploads by filename, so two variants
+      # would otherwise clobber each other on one asset name.
+      - name: Stage artefact
+        run: |
+          set -eux
+          mkdir -p dist
+          suffix='${{ inputs.asset_suffix }}'
+          cp build-arm64/unityloader "dist/unityloader${suffix}"
+          ls -l dist/
+
       - uses: actions/upload-artifact@v4
         with:
           name: unityloader${{ inputs.asset_suffix }}
-          path: build-arm64/unityloader
+          path: dist/
           if-no-files-found: error
 
       # Tag pushes publish `unityloader` (the name the port expects). Manual runs
@@ -75,5 +85,4 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'experiments' }}
-          files: build-arm64/unityloader
-          asset_name: unityloader${{ inputs.asset_suffix }}
+          files: dist/*
