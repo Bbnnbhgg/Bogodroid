@@ -9,6 +9,10 @@ on:
         description: 'Extra cmake flags (e.g. -DJNIVM_ENABLE_RETURN_NON_ZERO=ON)'
         required: false
         default: ''
+      build_type:
+        description: 'CMAKE_BUILD_TYPE (Release, RelWithDebInfo, Debug, MinSizeRel)'
+        required: false
+        default: 'Release'
       asset_suffix:
         description: 'Suffix for the uploaded asset name (e.g. -nonzero)'
         required: false
@@ -45,11 +49,12 @@ jobs:
       - name: Build
         env:
           EXTRA: ${{ inputs.extra_cmake }}
+          BT: ${{ inputs.build_type }}
         run: |
           set -eux
-          docker run --rm --platform linux/arm64 -e EXTRA="$EXTRA" -v "$PWD":/src -w /src \
+          docker run --rm --platform linux/arm64 -e EXTRA="$EXTRA" -e BT="$BT" -v "$PWD":/src -w /src \
             bogodroid-build bash -c '
-              cmake -S . -B build-arm64 -DCMAKE_BUILD_TYPE=Release $EXTRA \
+              cmake -S . -B build-arm64 -DCMAKE_BUILD_TYPE="$BT" $EXTRA \
               && cmake --build build-arm64 -j$(nproc)'
 
       - name: Check binary
