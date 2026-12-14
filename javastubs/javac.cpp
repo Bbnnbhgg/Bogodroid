@@ -297,13 +297,13 @@ int jnivm::java::lang::System::identityHashCode(std::shared_ptr<FakeJni::JObject
 
 void jnivm::java::lang::System::loadLibrary(std::shared_ptr<FakeJni::JString> name)
 {
-    if (!name || !so_load_library(name->c_str(), &vm))
+    if (!name || !so_load_library(name->c_str(), static_cast<JavaVM*>(&vm)))
         throw std::runtime_error("java.lang.UnsatisfiedLinkError: couldn't find \"lib" + std::string(name ? name->c_str() : "") + ".so\"");
 }
 
 void jnivm::java::lang::System::load(std::shared_ptr<FakeJni::JString> path)
 {
-    if (!path || !so_load_library(path->c_str(), &vm))
+    if (!path || !so_load_library(path->c_str(), static_cast<JavaVM*>(&vm)))
         throw std::runtime_error("java.lang.UnsatisfiedLinkError: dlopen failed: \"" + std::string(path ? path->c_str() : "") + "\" not found");
 }
 

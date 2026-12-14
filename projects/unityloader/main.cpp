@@ -486,7 +486,7 @@ int main(int argc, char* argv[])
         for (auto& item : *preload) {
             auto name = item.value<std::string>();
             if (!name) continue;
-            if (so_load_library(name->c_str(), &vm))
+            if (so_load_library(name->c_str(), static_cast<JavaVM*>(&vm)))
                 printf("Preloaded %s\n", name->c_str());
             else
                 fprintf(stderr, "[libraries] preload: %s not found in " BOGO_LIB_DIR "\n", name->c_str());
