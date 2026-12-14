@@ -227,9 +227,23 @@ extern "C" ABI_ATTR int dlclose_impl(void* handle)
 
 extern "C" ABI_ATTR int dladdr_impl(const void* addr, Dl_info* info)
 {
-    /* THIS IS TERRIBLE LOL */
-    WARN_STUB
-    return 0;
+    if (!addr || !info) return 0;
+    uintptr_t target = reinterpret_cast<uintptr_t>(addr);
+    for (so_module* mod = so_get_head(); mod; mod = mod->next) {
+        if (!mod->ehdr || !mod->phdr) continue;
+        for (int i = 0; i < mod->ehdr->e_phnum; ++i) {
+            const Elf_Phdr& ph = mod->phdr[i];
+            if (ph.p_type == PT_LOAD && target >= ph.p_vaddr &&
+                target - ph.p_vaddr < ph.p_memsz) {
+                info->dli_fname = mod->path;
+                info->dli_fbase = reinterpret_cast<void*>(mod->base);
+                info->dli_sname = nullptr;
+                info->dli_saddr = nullptr;
+                return 1;
+            }
+        }
+    }
+    return ::dladdr(addr, info);
 }
 
 extern "C" ABI_ATTR void* dlsym_impl(void* handle, const char* name)
