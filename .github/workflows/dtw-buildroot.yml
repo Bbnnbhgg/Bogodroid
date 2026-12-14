@@ -38,6 +38,7 @@ jobs:
           sysroot="$HOME/sdk/aarch64-buildroot-linux-gnu/sysroot"
           cp -a /tmp/sdl/usr/include/SDL2 "$sysroot/usr/include/"
           cp -a /usr/include/bsd "$sysroot/usr/include/"
+          dpkg -L libmd-dev | grep "^/usr/include/.*[.]h$" | xargs -r -I{} cp -a {} "$sysroot/usr/include/"
           cp -a /tmp/sdl/usr/lib/aarch64-linux-gnu/libSDL2-2.0.so* "$sysroot/usr/lib/"
           ln -sf libSDL2-2.0.so.0 "$sysroot/usr/lib/libSDL2.so"
       - name: Build for ARM64
