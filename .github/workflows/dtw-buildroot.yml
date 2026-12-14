@@ -24,7 +24,7 @@ jobs:
         run: |
           set -eux
           sudo apt-get update
-          sudo apt-get install -y cmake ninja-build curl bzip2 libbsd-dev
+          sudo apt-get install -y cmake ninja-build curl bzip2 libbsd-dev libegl-dev libgles-dev libgl-dev
           curl -fsSL -o /tmp/toolchain.tar.bz2 https://toolchains.bootlin.com/downloads/releases/toolchains/aarch64/tarballs/aarch64--glibc--stable-2022.08-1.tar.bz2
           echo '844df3c99508030ee9cb1152cb182500bb9816ff01968f2e18591d51d766c9e7  /tmp/toolchain.tar.bz2' | sha256sum -c -
           mkdir -p "$HOME/sdk" /tmp/sdl
@@ -38,7 +38,7 @@ jobs:
           sysroot="$HOME/sdk/aarch64-buildroot-linux-gnu/sysroot"
           cp -a /tmp/sdl/usr/include/SDL2 "$sysroot/usr/include/"
           cp -a /tmp/sdl/usr/include/aarch64-linux-gnu/SDL2/_real_SDL_config.h "$sysroot/usr/include/SDL2/"
-          cp -a /usr/include/bsd "$sysroot/usr/include/"
+          cp -a /usr/include/bsd /usr/include/KHR /usr/include/EGL /usr/include/GLES2 /usr/include/GLES3 /usr/include/GL "$sysroot/usr/include/"
           dpkg -L libmd-dev | grep "^/usr/include/.*[.]h$" | xargs -r -I{} cp -a {} "$sysroot/usr/include/"
           cp -a /tmp/sdl/usr/lib/aarch64-linux-gnu/libSDL2-2.0.so* "$sysroot/usr/lib/"
           ln -sf libSDL2-2.0.so.0 "$sysroot/usr/lib/libSDL2.so"
