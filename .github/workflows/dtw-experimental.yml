@@ -1,0 +1,47 @@
+name: Build DTW experimental loader
+
+on:
+  push:
+    branches: [dtw-ci-experiment]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04-arm
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential gcc-11 g++-11 cmake ninja-build pkg-config \
+            libzip-dev libsdl2-dev libbsd-dev libegl-dev libgles-dev libgl-dev
+
+      - name: Build experimental ARM64 loader
+        env:
+          CC: gcc-11
+          CXX: g++-11
+        run: |
+          set -eux
+          uname -m
+          cmake -S . -B build-dtw -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DUSE_MOLD=OFF -DJNIVM_ENABLE_RETURN_NON_ZERO=ON
+          cmake --build build-dtw --target unityloader -j 2
+          file build-dtw/unityloader
+          readelf -p .comment build-dtw/unityloader | grep -i gcc
+          readelf --version-info build-dtw/unityloader | grep -o 'GLIBC_2\.[0-9][0-9]*' | sort -Vu | tail -1
+          sha256sum build-dtw/unityloader
+
+      - name: Upload experimental binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: dtw-experimental-unityloader-arm64
+          path: build-dtw/unityloader
+          if-no-files-found: error
+          retention-days: 7

@@ -226,7 +226,21 @@ void DeleteLocalRef(JNIEnv * env, std::shared_ptr<Object> obj) {
 #endif
 };
 void DeleteLocalRef(JNIEnv * env, jobject obj) {
-	DeleteLocalRef(env, JNITypes<std::shared_ptr<Object>>::JNICast(ENV::FromJNIEnv(env), obj));
+#ifdef EnableJNIVMGC
+	if (!obj) return;
+	// A JNI local reference can already have been released, or may not belong
+	// to this thread. Never dereference the incoming handle just to delete it.
+	auto *nenv = ENV::FromJNIEnv(env);
+	for (auto &frame : nenv->localframe) {
+		auto it = std::find_if(frame.begin(), frame.end(), [obj](const std::shared_ptr<Object> &entry) {
+			return reinterpret_cast<jobject>(entry.get()) == obj;
+		});
+		if (it != frame.end()) { frame.erase(it); return; }
+	}
+	LOG("JNIVM", "Ignoring unknown local reference");
+#else
+	(void)env; (void)obj;
+#endif
 };
 jboolean IsSameObject(JNIEnv *env, jobject lobj, jobject robj) {
 	if(lobj == robj) {
