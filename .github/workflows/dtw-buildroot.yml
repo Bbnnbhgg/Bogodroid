@@ -1,0 +1,60 @@
+name: Build DTW with Buildroot 11.3
+on:
+  push:
+    branches: [dtw-ci-experiment]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        reference_handling: [original, patched]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+      - name: Select original local references for control
+        if: matrix.reference_handling == 'original'
+        run: git show d42908b^:libjnivm/src/jnivm/vm.cpp > libjnivm/src/jnivm/vm.cpp
+      - name: Install cross compiler and SDL headers
+        run: |
+          set -eux
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build curl bzip2
+          curl -fsSL -o /tmp/toolchain.tar.bz2 https://toolchains.bootlin.com/downloads/releases/toolchains/aarch64/tarballs/aarch64--glibc--stable-2022.08-1.tar.bz2
+          echo '844df3c99508030ee9cb1152cb182500bb9816ff01968f2e18591d51d766c9e7  /tmp/toolchain.tar.bz2' | sha256sum -c -
+          mkdir -p "$HOME/sdk" /tmp/sdl
+          tar -xjf /tmp/toolchain.tar.bz2 -C "$HOME/sdk" --strip-components=1
+          "$HOME/sdk/relocate-sdk.sh"
+          "$HOME/sdk/bin/aarch64-linux-g++" --version
+          for p in 'libsdl2-2.0-0' 'libsdl2-dev'; do
+            curl -fsSL -o "/tmp/$p.deb" "https://ports.ubuntu.com/ubuntu-ports/pool/main/libs/libsdl2/${p}_2.0.20+dfsg-2build1_arm64.deb"
+            dpkg-deb -x "/tmp/$p.deb" /tmp/sdl
+          done
+          sysroot="$HOME/sdk/aarch64-buildroot-linux-gnu/sysroot"
+          cp -a /tmp/sdl/usr/include/SDL2 "$sysroot/usr/include/"
+          cp -a /tmp/sdl/usr/lib/aarch64-linux-gnu/libSDL2-2.0.so* "$sysroot/usr/lib/"
+          ln -sf libSDL2-2.0.so.0 "$sysroot/usr/lib/libSDL2.so"
+      - name: Build for ARM64
+        run: |
+          set -eux
+          cmake -S . -B build-dtw -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=aarch64 \
+            -DCMAKE_C_COMPILER="$HOME/sdk/bin/aarch64-linux-gcc" \
+            -DCMAKE_CXX_COMPILER="$HOME/sdk/bin/aarch64-linux-g++" \
+            -DCMAKE_EXE_LINKER_FLAGS='-Wl,--allow-shlib-undefined' \
+            -DUSE_MOLD=OFF -DJNIVM_ENABLE_RETURN_NON_ZERO=OFF
+          cmake --build build-dtw --target unityloader -j 2
+          file build-dtw/unityloader
+          "$HOME/sdk/bin/aarch64-linux-readelf" -p .comment build-dtw/unityloader
+          sha256sum build-dtw/unityloader
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dtw-buildroot-${{ matrix.reference_handling }}
+          path: build-dtw/unityloader
+          if-no-files-found: error
+          retention-days: 7

@@ -1,7 +1,5 @@
 name: Build DTW experimental loader
 on:
-  push:
-    branches: [dtw-ci-experiment]
   workflow_dispatch:
 permissions:
   contents: read
