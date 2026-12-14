@@ -6,19 +6,19 @@ jnivm::com::google::android::play::core::tasks::Task::Task(std::shared_ptr<FakeJ
     this->result = res;
 }
 
-std::shared_ptr<jnivm::com::google::android::play::core::tasks::Task> jnivm::com::google::android::play::core::tasks::Task::addOnCompleteListener(std::shared_ptr<jnivm::com::google::android::play::core::tasks::OnCompleteListener> listener)
+std::shared_ptr<jnivm::com::google::android::play::core::tasks::Task> jnivm::com::google::android::play::core::tasks::Task::addOnCompleteListener(std::shared_ptr<FakeJni::JObject> listener)
 {
     this->onCompleteListener = listener;
     return std::dynamic_pointer_cast<Task>(shared_from_this());
 }
 
-std::shared_ptr<jnivm::com::google::android::play::core::tasks::Task> jnivm::com::google::android::play::core::tasks::Task::addOnSuccessListener(std::shared_ptr<jnivm::com::google::android::play::core::tasks::OnSuccessListener> listener)
+std::shared_ptr<jnivm::com::google::android::play::core::tasks::Task> jnivm::com::google::android::play::core::tasks::Task::addOnSuccessListener(std::shared_ptr<FakeJni::JObject> listener)
 {
     this->onSuccessListener = listener;
     return std::dynamic_pointer_cast<Task>(shared_from_this());
 }
 
-std::shared_ptr<jnivm::com::google::android::play::core::tasks::Task> jnivm::com::google::android::play::core::tasks::Task::addOnFailureListener(std::shared_ptr<jnivm::com::google::android::play::core::tasks::OnFailureListener> listener)
+std::shared_ptr<jnivm::com::google::android::play::core::tasks::Task> jnivm::com::google::android::play::core::tasks::Task::addOnFailureListener(std::shared_ptr<FakeJni::JObject> listener)
 {
     this->onFailureListener = listener;
     return std::dynamic_pointer_cast<Task>(shared_from_this());
