@@ -31,10 +31,10 @@ jobs:
           tar -xjf /tmp/toolchain.tar.bz2 -C "$HOME/sdk" --strip-components=1
           "$HOME/sdk/relocate-sdk.sh"
           "$HOME/sdk/bin/aarch64-linux-g++" --version
-          for p in 'libsdl2-2.0-0' 'libsdl2-dev'; do
-            curl -fsSL -o "/tmp/$p.deb" "https://ports.ubuntu.com/ubuntu-ports/pool/main/libs/libsdl2/${p}_2.0.20+dfsg-2build1_arm64.deb"
-            dpkg-deb -x "/tmp/$p.deb" /tmp/sdl
-          done
+          curl -fsSL -o /tmp/sdlrun.deb 'https://ports.ubuntu.com/ubuntu-ports/pool/main/libs/libsdl2/libsdl2-2.0-0_2.0.20+dfsg-2build1_arm64.deb'
+          curl -fsSL -o /tmp/sdldev.deb 'https://ports.ubuntu.com/ubuntu-ports/pool/universe/libs/libsdl2/libsdl2-dev_2.0.20+dfsg-2build1_arm64.deb'
+          dpkg-deb -x /tmp/sdlrun.deb /tmp/sdl
+          dpkg-deb -x /tmp/sdldev.deb /tmp/sdl
           sysroot="$HOME/sdk/aarch64-buildroot-linux-gnu/sysroot"
           cp -a /tmp/sdl/usr/include/SDL2 "$sysroot/usr/include/"
           cp -a /tmp/sdl/usr/lib/aarch64-linux-gnu/libSDL2-2.0.so* "$sysroot/usr/lib/"
