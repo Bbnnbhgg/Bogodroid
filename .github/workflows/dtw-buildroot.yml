@@ -24,7 +24,7 @@ jobs:
         run: |
           set -eux
           sudo apt-get update
-          sudo apt-get install -y cmake ninja-build curl bzip2
+          sudo apt-get install -y cmake ninja-build curl bzip2 libbsd-dev
           curl -fsSL -o /tmp/toolchain.tar.bz2 https://toolchains.bootlin.com/downloads/releases/toolchains/aarch64/tarballs/aarch64--glibc--stable-2022.08-1.tar.bz2
           echo '844df3c99508030ee9cb1152cb182500bb9816ff01968f2e18591d51d766c9e7  /tmp/toolchain.tar.bz2' | sha256sum -c -
           mkdir -p "$HOME/sdk" /tmp/sdl
@@ -37,6 +37,7 @@ jobs:
           dpkg-deb -x /tmp/sdldev.deb /tmp/sdl
           sysroot="$HOME/sdk/aarch64-buildroot-linux-gnu/sysroot"
           cp -a /tmp/sdl/usr/include/SDL2 "$sysroot/usr/include/"
+          cp -a /usr/include/bsd "$sysroot/usr/include/"
           cp -a /tmp/sdl/usr/lib/aarch64-linux-gnu/libSDL2-2.0.so* "$sysroot/usr/lib/"
           ln -sf libSDL2-2.0.so.0 "$sysroot/usr/lib/libSDL2.so"
       - name: Build for ARM64
