@@ -198,6 +198,22 @@ EGLDisplay eglGetDisplay_impl(NativeDisplayType native_display)
     for (int i = 0; i < 5 && !g_splash_shown; i++)
         SDL_GL_SwapWindow(sdl_win);
 
+    // SDL KMSDRM can replace the EGL surface during the first swaps.
+    // Rebind and refresh all three handles, as the working diagnostic loader does.
+    SDL_GL_MakeCurrent(sdl_win, nullptr);
+    SDL_GL_MakeCurrent(sdl_win, sdl_ctx);
+    auto getDisplay = (EGLDisplay (*)())getProc("eglGetCurrentDisplay");
+    auto getContext = (EGLContext (*)())getProc("eglGetCurrentContext");
+    auto getSurface = (EGLSurface (*)(EGLint))getProc("eglGetCurrentSurface");
+    auto newDisplay = getDisplay ? getDisplay() : EGL_NO_DISPLAY;
+    auto newContext = getContext ? getContext() : EGL_NO_CONTEXT;
+    auto newSurface = getSurface ? getSurface(EGL_DRAW) : EGL_NO_SURFACE;
+    if (newDisplay && newContext && newSurface) {
+        egl_display = newDisplay;
+        egl_context = newContext;
+        egl_surface = newSurface;
+    }
+
     return egl_display;
 }
 
