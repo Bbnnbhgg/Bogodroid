@@ -807,4 +807,18 @@ void InputBackend::stop()
 
 // ---- Callbacks ----
 void InputBackend::setKeyCallback(std::function<void(std::shared_ptr<jnivm::android::view::KeyEvent>)> cb) { onKey = std::move(cb); }
-void InputBackend::setMotionCallback(std::function<void(std::shared_ptr<jnivm::android::view::MotionEvent>)> cb) { onMotion = std::move(cb); }
+void InputBackend::setMotionCallback(std::function<void(std::shared_ptr<jnivm::android::view::MotionEvent>)> cb) {
+    // Diagnostic: log what the loader actually delivers to the game, so pointer
+    // coordinates on the device can be compared with the rendered UI.
+    onMotion = [cb](std::shared_ptr<jnivm::android::view::MotionEvent> ev) {
+        static int logged = 0;
+        if (ev && logged < 400) {
+            logged++;
+            printf("[MOTION] action=%d masked=%d x=%.1f y=%.1f pointers=%zu buttonState=%d\n",
+                   ev->action, ev->action & 0xff, ev->x, ev->y,
+                   ev->pointers.size(), ev->buttonState);
+            fflush(stdout);
+        }
+        if (cb) cb(ev);
+    };
+}
